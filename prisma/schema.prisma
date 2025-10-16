@@ -1,0 +1,130 @@
+// Prisma schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int         @id @default(autoincrement())
+  email     String      @unique
+  username  String      @unique
+  phone     String
+  password  String
+  gender    GenderEnum?
+  dob       DateTime
+  address   String?     @db.Text
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  // Relasi
+  orders Order[]
+}
+
+model Buyer {
+  id              Int      @id @default(autoincrement())
+  phone           String?
+  username        String?  
+  activation_code String?
+  expired         DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relasi dua arah
+  orders  Order[]
+  ratings Rating[]
+}
+
+model Voucher {
+  id            Int      @id @default(autoincrement())
+  name          String
+  code          String   @unique
+  expired_time  DateTime
+  quantity_used Int
+  quantity_max  Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Order {
+  id         Int      @id @default(autoincrement())
+  order_code String   @unique
+  total      Float    @db.Double
+  desc       String?  @db.Text
+  discount   Float    @default(0) @db.Double
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Foreign Keys
+  user_id  Int
+  buyer_id Int
+
+  // Relasi
+  user         User          @relation(fields: [user_id], references: [id])
+  buyer        Buyer         @relation(fields: [buyer_id], references: [id])
+  detailOrders DetailOrder[]
+  ratings      Rating[]
+}
+
+model DetailOrder {
+  id        Int      @id @default(autoincrement())
+  price     Float    @db.Double
+  quantity  Int
+  sub_total Float    @db.Double
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order_id   Int
+  product_id Int
+
+  order   Order   @relation(fields: [order_id], references: [id])
+  product Product @relation(fields: [product_id], references: [id])
+}
+
+model Product {
+  id           Int              @id @default(autoincrement())
+  product_code String           @unique
+  name         String
+  image        String?
+  type         ProductTypeEnum?
+  price        Float            @db.Double
+  desc         String?          @db.Text
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  detailOrders DetailOrder[]
+  ratings      Rating[]
+}
+
+model Rating {
+  id        Int      @id @default(autoincrement())
+  rating    Int      @db.TinyInt
+  review    String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order_id   Int
+  product_id Int
+  buyer_id   Int
+
+  order   Order   @relation(fields: [order_id], references: [id])
+  product Product @relation(fields: [product_id], references: [id])
+  buyer   Buyer   @relation(fields: [buyer_id], references: [id])
+}
+
+enum GenderEnum {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum ProductTypeEnum {
+  ELECTRONIC
+  FOOD
+  CLOTHING
+  OTHER
+}
